@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>재고관리 프로토타입</title>
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--tx:#14202b;--mu:#667585;--bd:#dde3e9;--pri:#0b6b78;--prib:#e1f1f3;--hd:#12303a;--hdt:#fff;--neg:#c0392b;--pos:#1e8449;--warn:#fdecea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161c;--card:#18222b;--tx:#e6edf3;--mu:#93a1ae;--bd:#2b3946;--pri:#4fc1d0;--prib:#173a41;--hd:#0a1f26;--neg:#ff7b6e;--pos:#5fd38d;--warn:#3a1d1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f161c;--card:#18222b;--tx:#e6edf3;--mu:#93a1ae;--bd:#2b3946;--pri:#4fc1d0;--prib:#173a41;--hd:#0a1f26;--neg:#ff7b6e;--pos:#5fd38d;--warn:#3a1d1a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+header{background:var(--hd);color:var(--hdt);padding:14px 16px}
+header h1{margin:0;font-size:19px}
+header p{margin:2px 0 0;font-size:12.5px;opacity:.8}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{flex:1;min-width:64px;padding:13px 6px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:inherit;cursor:pointer}
+nav button.on{color:var(--pri);border-color:var(--pri);font-weight:700}
+main{max-width:720px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 4px;text-align:center}
+.sum b{display:block;font-size:24px}
+.sum span{font-size:12px;color:var(--mu)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.chips{display:flex;gap:8px;margin:10px 0}
+.chip{padding:6px 14px;border:1px solid var(--bd);border-radius:99px;background:none;color:var(--tx);font:inherit;cursor:pointer}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.hint{font-size:12.5px;color:var(--mu);margin:0 2px 10px}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hh h3{margin:0;font-size:17px}
+.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--prib);color:var(--pri);margin-left:4px}
+.pill{font-size:12px;color:var(--mu);background:var(--bg);padding:2px 10px;border-radius:99px;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mu);font-weight:500;text-align:right;padding:6px 4px}
+th:first-child,td:first-child{text-align:left}
+td{padding:10px 4px;border-top:1px solid var(--bd);text-align:right}
+td.n{font-weight:700;font-size:17px;cursor:pointer}
+td.n:hover{color:var(--pri);text-decoration:underline}
+td.n.z{color:var(--mu)}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+td input{width:70px;text-align:right;padding:6px}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+.btn{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:var(--pri);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.sub{background:none;border:1px solid var(--bd);color:var(--tx)}
+.log{padding:10px 0;border-top:1px solid var(--bd);font-size:14px}
+.log:first-child{border-top:0}.log small{color:var(--mu);display:block}
+.empty{text-align:center;color:var(--mu);padding:28px 8px}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 18px;border-radius:99px;font-size:14px}
+.note{background:var(--prib);color:var(--tx);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><h1>재고관리</h1><p>병원별 재고와 사용량 관리 (PFA / EP 카테터)</p></header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<div id="toast" class="toast" hidden></div>
+<script>
+var H=[{id:"a",n:"충북대",t:["PFA","EP"]},{id:"b",n:"천안순천향",t:["PFA","EP"]},{id:"c",n:"천안단국대",t:["PFA","EP"]},{id:"d",n:"삼육",t:["PFA","EP"]},{id:"e",n:"명지고양",t:["PFA","EP"]},{id:"f",n:"서울성모",t:["PFA","EP"]}];
+var P=[{id:"p1",n:"카테터 A 31mm",c:"PFA"},{id:"p2",n:"카테터 A 35mm",c:"PFA"},{id:"p3",n:"시스",c:"EP"},{id:"p4",n:"와이어",c:"EP"},{id:"p5",n:"전극 패치",c:"EP"}];
+var TABS=[["stock","재고"],["input","입력"],["usage","사용량"],["log","기록"],["set","설정"]];
+var KEY="inv-proto-v2";
+function seed(){var b=[[5,1,5,10,5],[4,0,5,8,0],[4,1,5,10,3],[2,6,4,7,2],[3,2,1,5,4],[6,3,2,4,1]],st={},logs=[],now=Date.now();
+H.forEach(function(h,i){st[h.id]={};P.forEach(function(p,j){st[h.id][p.id]=b[i][j]})});
+[["a","p1",-1],["a","p4",-1],["b","p3",-1],["c","p3",-2],["d","p2",-1],["e","p5",-1],["c","p4",-3]].forEach(function(x,i){logs.push({t:new Date(now-i*5*36e5).toISOString(),k:"use",h:x[0],p:x[1],d:x[2],who:"담당자",note:""})});
+return{st:st,logs:logs,who:"담당자"}}
+function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+var D=load(),S={tab:"stock",q:"",f:"all",h:"all",ed:null,tt:null};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function hn(id){return H.filter(function(h){return h.id===id})[0].n}
+function pn(id){return P.filter(function(p){return p.id===id})[0].n}
+function prods(h){return P.filter(function(p){return h.t.indexOf(p.c)>-1})}
+function mk(){return new Date().toISOString().slice(0,7)}
+function used(h,p){return D.logs.reduce(function(s,l){return s+(l.k==="use"&&l.t.slice(0,7)===mk()&&(!h||l.h===h)&&(!p||l.p===p)?-l.d:0)},0)}
+function lastUse(h,p){for(var i=0;i<D.logs.length;i++){var l=D.logs[i];if(l.h===h&&l.p===p&&l.k!=="edit")return l.d}return 0}
+function toast(m){var t=document.getElementById("toast");t.textContent=m;t.hidden=false;clearTimeout(S.tt);S.tt=setTimeout(function(){t.hidden=true},2000)}
+function addLog(l){l.t=new Date().toISOString();l.who=D.who;D.logs.unshift(l);save()}
+function fmt(iso){return new Date(iso).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+function sg(n){return n>0?'<span class="pos">+'+n+'</span>':n<0?'<span class="neg">'+n+'</span>':""}
+
+function vStock(){
+var q=S.q.toLowerCase(),tot=0,withS=0,cards="";
+var pt=P.map(function(p){var s=0;H.forEach(function(h){if(h.t.indexOf(p.c)>-1)s+=D.st[h.id][p.id]});return"<tr><td>"+esc(p.n)+"</td><td><b>"+s+"</b></td></tr>"}).join("");
+H.forEach(function(h){var s=0;prods(h).forEach(function(p){s+=D.st[h.id][p.id]});tot+=s;if(s>0)withS++});
+var hs=H.filter(function(h){return(S.f==="all"||h.t.indexOf(S.f)>-1)&&(S.h==="all"||h.id===S.h)});
+hs.forEach(function(h){
+var ps=prods(h).filter(function(p){return!q||p.n.toLowerCase().indexOf(q)>-1});
+if(!ps.length)return;
+var sum=0;prods(h).forEach(function(p){sum+=D.st[h.id][p.id]});
+var rows=ps.map(function(p){var n=D.st[h.id][p.id],e=S.ed===h.id+"|"+p.id,lu=lastUse(h.id,p.id);
+return"<tr><td>"+esc(p.n)+"</td>"+(e?'<td><input id="ed" type="number" min="0" value="'+n+'"></td>':'<td class="n'+(n===0?" z":"")+'" data-ed="'+h.id+"|"+p.id+'">'+n+"</td>")+"<td>"+sg(lu)+"</td></tr>"}).join("");
+cards+='<div class="card"><div class="hh"><h3>'+esc(h.n)+h.t.map(function(t){return'<span class="tag">'+t+"</span>"}).join("")+'</h3><span class="pill">재고 '+sum+" / 이번 달 사용 "+used(h.id)+'</span></div><table><tr><th>제품</th><th>현재고</th><th>최근 변동</th></tr>'+rows+"</table></div>"});
+var opts='<option value="all">병원 전체 ('+H.length+"곳)</option>"+H.map(function(h){return'<option value="'+h.id+'"'+(S.h===h.id?" selected":"")+">"+h.n+"</option>"}).join("");
+var chips=[["all","전체"],["PFA","PFA 병원"],["EP","EP 병원"]].map(function(c){return'<button class="chip'+(S.f===c[0]?" on":"")+'" data-f="'+c[0]+'">'+c[1]+"</button>"}).join("");
+return'<div class="note">샘플 데이터입니다. 지금은 이 브라우저에만 저장돼요.</div><div class="sum"><div><b>'+tot+"</b><span>전체 재고</span></div><div><b>"+used()+"</b><span>이번 달 사용</span></div><div><b>"+withS+"</b><span>재고 있는 병원</span></div></div>"+
+'<div class="card"><h3 style="margin:0 0 6px;font-size:16px">제품별 전체 재고</h3><table><tr><th>제품</th><th>전체 재고</th></tr>'+pt+'</table></div><div class="card"><input id="q" placeholder="제품명 검색" value="'+esc(S.q)+'"><div class="chips">'+chips+'</div><select id="hs">'+opts+'</select></div><p class="hint">재고 숫자를 누르면 바로 고칠 수 있어요. 고친 내용은 기록 탭에 이름과 함께 남아요.</p>'+(cards||'<div class="empty">조건에 맞는 제품이 없어요. 검색어나 필터를 바꿔 보세요.</div>')}
+
+function vInput(){
+var hid=S.fh||H[0].id,h=H.filter(function(x){return x.id===hid})[0],ps=prods(h);
+return'<div class="card"><label>병원</label><select id="fh">'+H.map(function(x){return'<option value="'+x.id+'"'+(x.id===hid?" selected":"")+">"+x.n+"</option>"}).join("")+"</select>"+
+'<label>제품</label><select id="fp">'+ps.map(function(p){return'<option value="'+p.id+'">'+esc(p.n)+"</option>"}).join("")+"</select>"+
+'<label>구분</label><div class="seg"><button class="chip'+(S.fk!=="in"?" on":"")+'" data-k="use">사용 (재고 감소)</button><button class="chip'+(S.fk==="in"?" on":"")+'" data-k="in">입고 (재고 증가)</button></div>'+
+'<label>수량</label><input id="fq" type="number" min="1" value="1"><label>메모 (선택)</label><input id="fm" placeholder="예: 시술 3건">'+
+'<button class="btn" data-save="1">기록하기</button></div>'}
+
+function vUsage(){
+var head="<tr><th>병원</th>"+P.map(function(p){return"<th>"+esc(p.n)+"</th>"}).join("")+"<th>합계</th></tr>";
+var rows=H.map(function(h){return"<tr><td>"+h.n+"</td>"+P.map(function(p){return"<td>"+(h.t.indexOf(p.c)>-1?used(h.id,p.id):"-")+"</td>"}).join("")+"<td><b>"+used(h.id)+"</b></td></tr>"}).join("");
+return'<div class="card"><h3 style="margin:0 0 8px;font-size:16px">'+mk().replace("-","년 ")+'월 사용량</h3><div class="scroll"><table>'+head+rows+"</table></div></div>"}
+
+function vLog(){
+if(!D.logs.length)return'<div class="empty">아직 기록이 없어요. 입력 탭에서 사용이나 입고를 기록해 보세요.</div>';
+var kn={use:"사용",in:"입고",edit:"수정"};
+return'<div class="card">'+D.logs.slice(0,100).map(function(l){return'<div class="log"><b>'+hn(l.h)+"</b> · "+esc(pn(l.p))+" · "+kn[l.k]+" "+(l.k==="edit"?l.from+" → "+l.to:sg(l.d))+"<small>"+fmt(l.t)+" · "+esc(l.who)+(l.note?" · "+esc(l.note):"")+"</small></div>"}).join("")+"</div>"}
+
+function vSet(){
+return'<div class="card"><label style="margin-top:0">내 이름 (기록에 함께 남아요)</label><input id="who" value="'+esc(D.who)+'"><button class="btn" data-who="1">이름 저장</button></div>'+
+'<div class="card"><p style="margin:0 0 4px"><b>샘플 데이터로 되돌리기</b></p><p class="hint" style="margin:0">지금까지 입력한 내용이 모두 지워져요.</p><button class="btn sub" data-reset="1">초기화</button></div>'}
+
+function render(){
+document.getElementById("nav").innerHTML=TABS.map(function(t){return'<button class="'+(S.tab===t[0]?"on":"")+'" data-tab="'+t[0]+'">'+t[1]+"</button>"}).join("");
+var v={stock:vStock,input:vInput,usage:vUsage,log:vLog,set:vSet}[S.tab];
+var a=document.activeElement,keep=a&&a.id==="q"?a.selectionStart:null;
+document.getElementById("app").innerHTML=v();
+var ed=document.getElementById("ed");if(ed){ed.focus();ed.select()}
+if(keep!==null){var q=document.getElementById("q");q.focus();q.setSelectionRange(keep,keep)}}
+
+function commit(val){
+if(!S.ed)return;var k=S.ed.split("|");S.ed=null;
+var n=parseInt(val,10),old=D.st[k[0]][k[1]];
+if(!isNaN(n)&&n>=0&&n!==old){D.st[k[0]][k[1]]=n;addLog({k:"edit",h:k[0],p:k[1],d:n-old,from:old,to:n,note:""});toast("재고를 수정했어요")}
+render()}
+
+document.addEventListener("click",function(e){
+var t=e.target.closest("[data-tab],[data-f],[data-ed],[data-k],[data-save],[data-who],[data-reset]");if(!t)return;
+var d=t.dataset;
+if(d.tab){S.tab=d.tab;S.ed=null}
+else if(d.f)S.f=d.f;
+else if(d.ed)S.ed=d.ed;
+else if(d.k)S.fk=d.k;
+else if(d.save){var h=document.getElementById("fh").value,p=document.getElementById("fp").value,q=parseInt(document.getElementById("fq").value,10),m=document.getElementById("fm").value.trim();
+if(!q||q<1){toast("수량을 1 이상으로 입력하세요");return}
+var k=S.fk==="in"?"in":"use",cur=D.st[h][p];
+if(k==="use"&&q>cur){toast("현재고("+cur+")보다 많이 사용할 수 없어요");return}
+var dl=k==="in"?q:-q;D.st[h][p]=cur+dl;addLog({k:k,h:h,p:p,d:dl,note:m});toast("기록했어요");S.tab="stock"}
+else if(d.who){D.who=document.getElementById("who").value.trim()||"담당자";save();toast("이름을 저장했어요")}
+else if(d.reset){if(confirm("샘플 데이터로 되돌릴까요? 입력한 내용이 모두 지워져요.")){D=seed();save();toast("초기화했어요")}else return}
+render()});
+document.addEventListener("input",function(e){if(e.target.id==="q"){S.q=e.target.value;render()}});
+document.addEventListener("change",function(e){
+if(e.target.id==="hs"){S.h=e.target.value;render()}
+if(e.target.id==="fh"){S.fh=e.target.value;render()}});
+document.addEventListener("keydown",function(e){if(e.target.id==="ed"){if(e.key==="Enter")commit(e.target.value);if(e.key==="Escape"){S.ed=null;render()}}});
+document.addEventListener("focusout",function(e){if(e.target.id==="ed")commit(e.target.value)});
+render();
+</script>
+</body>
+</html>
